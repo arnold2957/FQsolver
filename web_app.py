@@ -302,6 +302,7 @@ def config_payload() -> dict:
                 {"stat": "int", "min": 50},
                 {"stat": "defense", "min": 105},
                 {"stat": "hit", "min": 5},
+                {"stat": "armor", "min": 6200},
             ],
             "target_stat": "spell_power",
             "allow_dual_wield": False,
