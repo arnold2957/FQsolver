@@ -6,6 +6,9 @@ import { loadPyodide } from "./pyodide-module.js";
 // 自托管 Pyodide，避免 CDN 不可达导致 pyodide.asm.mjs 动态导入失败。
 const PYODIDE_INDEX = new URL("./vendor/pyodide/", self.location.href).href;
 
+// 数据/求解脚本版本号：更新这些文件时同步修改，避免浏览器 HTTP 缓存继续使用旧数据。
+const ASSET_VERSION = "v9";
+
 let pyodide = null;
 let readyPromise = null;
 
@@ -14,7 +17,7 @@ function post(message) {
 }
 
 async function fetchFile(name) {
-  const response = await fetch(name, { cache: "force-cache" });
+  const response = await fetch(`${name}?v=${ASSET_VERSION}`, { cache: "force-cache" });
   if (!response.ok) throw new Error(`加载 ${name} 失败: HTTP ${response.status}`);
   return response;
 }
