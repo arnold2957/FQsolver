@@ -35,7 +35,7 @@
   }
   .topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    max-width: 1600px; margin: 0 auto; padding: 20px 24px 8px;
+    max-width: 1600px; margin: 0 auto; padding: 8px 24px 8px;
   }
   .brand { display: flex; align-items: center; gap: 13px; }
   .sigil {
@@ -282,12 +282,12 @@
   .block-empty { text-align: center; color: var(--muted); font-size: 12px; padding: 22px 8px; line-height: 1.8; }
   .block-empty span { font-size: 11px; opacity: .75; }
 
-  .site-footer {
-    max-width: 1600px; margin: 0 auto; padding: 6px 24px 30px;
+  .site-meta {
+    max-width: 1600px; margin: 0 auto; padding: 14px 24px 0;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 6px 18px; color: var(--muted); font-size: 12px;
+    gap: 4px 18px; color: var(--muted); font-size: 12px;
   }
-  .site-footer b { color: var(--gold-soft); font-weight: 650; }
+  .site-meta b { color: var(--gold-soft); font-weight: 650; }
 
   .toast {
     position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
@@ -311,13 +311,19 @@
     main > .col:nth-child(2),
     .block-col { grid-column: auto; grid-row: auto; }
     .col.sticky { position: static; }
-    .topbar { padding: 16px 14px 4px; }
+    .site-meta { padding: 12px 14px 0; }
+    .topbar { padding: 8px 14px 4px; }
     .field { flex-direction: column; align-items: flex-start; gap: 6px; }
     .field select { width: 100%; }
   }
 </style>
 </head>
 <body>
+  <div class="site-meta">
+    <span>配装求解器 · by <b>@德德Dellyla</b></span>
+    <span>非官方工具 · 仅供学习交流</span>
+  </div>
+
   <header class="topbar">
     <div class="brand">
       <div class="sigil">⚔</div>
@@ -452,11 +458,6 @@
       </section>
     </aside>
   </main>
-
-  <footer class="site-footer">
-    <span>配装求解器 · by <b>@德德Dellyla</b></span>
-    <span class="muted">非官方工具 · 仅供学习交流</span>
-  </footer>
 
   <div id="toast" class="toast hidden"></div>
 
