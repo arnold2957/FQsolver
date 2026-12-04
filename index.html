@@ -299,6 +299,7 @@
 
   @media (max-width: 1280px) {
     main { grid-template-columns: 300px minmax(0, 1fr); }
+    .col.sticky { position: static; }
     .block-col { grid-column: 1 / -1; }
     .block-card { position: static; }
     .block-list { max-height: none; }
@@ -404,7 +405,7 @@
     </section>
 
     <!-- 右：屏蔽列表 -->
-    <aside class="col">
+    <aside class="col block-col">
       <section class="card block-card">
         <div class="card-head">
           <h2>屏蔽列表</h2>
