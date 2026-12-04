@@ -784,7 +784,7 @@ function setEngineStatus(message, kind = "loading") {
 function startSolverWorker() {
   if (solverWorker) return;
   try {
-    solverWorker = new Worker("worker.js", { type: "module" });
+    solverWorker = new Worker("worker.js?v=9", { type: "module" });
   } catch (err) {
     setEngineStatus(`无法启动浏览器求解器：${err.message}`, "error");
     solverReadyReject(err);
@@ -1315,8 +1315,9 @@ function renderItemList(el, items, emptyText, action, buttonText) {
 }
 
 function renderBlocklist(payload) {
-  const blocked = payload.blocked || [];
-  const ignored = payload.ignored || [];
+  const byId = (a, b) => a.id - b.id;
+  const blocked = [...(payload.blocked || [])].sort(byId);
+  const ignored = [...(payload.ignored || [])].sort(byId);
   const keywords = payload.keywords || [];
   state.blocked = new Set(blocked.map((i) => i.id));
   state.ignored = new Set(ignored.map((i) => i.id));

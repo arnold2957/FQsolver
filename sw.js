@@ -1,6 +1,7 @@
 /* 静态版 Service Worker：缓存页面、数据和 Pyodide CDN 资源。 */
 
-const VERSION = "v8";
+const VERSION = "v9";
+const ASSET_VERSION = "v9";
 const CORE_CACHE = `wow-gear-core-${VERSION}`;
 const CDN_CACHE = `wow-gear-pyodide-${VERSION}`;
 
@@ -14,6 +15,10 @@ const CORE_FILES = [
   "./solve_gear.py",
   "./solver_items.csv",
   "./solver_sets.csv",
+  `./worker_py.py?v=${ASSET_VERSION}`,
+  `./solve_gear.py?v=${ASSET_VERSION}`,
+  `./solver_items.csv?v=${ASSET_VERSION}`,
+  `./solver_sets.csv?v=${ASSET_VERSION}`,
 ];
 
 self.addEventListener("install", (event) => {
