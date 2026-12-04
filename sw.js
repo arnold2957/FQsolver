@@ -1,6 +1,6 @@
 /* 静态版 Service Worker：缓存页面、数据和 Pyodide CDN 资源。 */
 
-const VERSION = "v9";
+const VERSION = "v10";
 const ASSET_VERSION = "v9";
 const CORE_CACHE = `wow-gear-core-${VERSION}`;
 const CDN_CACHE = `wow-gear-pyodide-${VERSION}`;
