@@ -1,6 +1,6 @@
 /* 静态版 Service Worker：缓存页面、数据和 Pyodide CDN 资源。 */
 
-const VERSION = "v7";
+const VERSION = "v8";
 const CORE_CACHE = `wow-gear-core-${VERSION}`;
 const CDN_CACHE = `wow-gear-pyodide-${VERSION}`;
 
@@ -9,6 +9,7 @@ const CORE_FILES = [
   "./index.html",
   "./worker.js",
   "./pyodide-module.js",
+  "./default-blocklist.js",
   "./worker_py.py",
   "./solve_gear.py",
   "./solver_items.csv",

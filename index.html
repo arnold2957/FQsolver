@@ -455,6 +455,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
+  <script src="default-blocklist.js"></script>
 <script>
 const $ = (sel) => document.querySelector(sel);
 const state = {
@@ -618,6 +619,9 @@ function loadBlocklist() {
     const raw = localStorage.getItem(LS_BLOCKLIST);
     if (raw) return normalizeBlocklist(JSON.parse(raw));
   } catch (_) { /* ignore */ }
+  if (window.__DEFAULT_BLOCKLIST__) {
+    try { return normalizeBlocklist(window.__DEFAULT_BLOCKLIST__); } catch (_) { /* ignore */ }
+  }
   return defaultBlocklist();
 }
 
