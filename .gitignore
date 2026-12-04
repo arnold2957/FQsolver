@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# 本地个人配置，不发布
+blocklist.json
+
+# 本地数据管线与原始数据，不发布
+request.py
+fetch_sets.py
+fetch_names.py
+fetch_affixes.py
+export_csv.py
+check_data.py
+wowhead_items.json
+wowhead_sets.json
+synthetic_greens.json
+ids.json
+name_cache.json
+check_report.txt
+
+# 浏览器端可行性 POC
+poc/
+
+# 与求解器无关的本地数据 / 临时文件
+cd.xlsx
+fq.xlsx
+*.tmp
+*.log
+_*.txt
+
+# 客户端 DB 导出（仅重新生成合成绿装时需要，因体积与版权原因不发布）
+ItemBonusTreeNode.*.csv
+ItemNameDescription.*.csv
+ItemXBonusTree.*.csv
+RandPropPoints.*.csv
