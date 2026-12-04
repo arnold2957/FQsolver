@@ -1,0 +1,1602 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配装求解器 · WoW Forever</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #141821;
+    --panel-2: #1a1f2b;
+    --panel-3: #202634;
+    --border: #262d3b;
+    --border-soft: #1f2532;
+    --text: #e8eaf0;
+    --muted: #8b94a7;
+    --gold: #d8b45a;
+    --gold-soft: #f0cf7a;
+    --green: #4cd47a;
+    --red: #ef7070;
+    --blue: #6aa8ff;
+    --purple: #b56cff;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .28);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1200px 500px at 15% -10%, rgba(216, 180, 90, .08), transparent 60%),
+      radial-gradient(900px 400px at 95% 0%, rgba(106, 168, 255, .06), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    min-height: 100vh;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    max-width: 1600px; margin: 0 auto; padding: 20px 24px 8px;
+  }
+  .brand { display: flex; align-items: center; gap: 13px; }
+  .sigil {
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 22px; color: #1a1608;
+    background: linear-gradient(145deg, #f0cf7a, #b98f35);
+    box-shadow: 0 6px 18px rgba(216, 180, 90, .28), inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  .brand h1 { margin: 0; font-size: 19px; letter-spacing: .4px; }
+  .brand p { margin: 1px 0 0; color: var(--muted); font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; }
+  .pool-pill {
+    padding: 7px 13px; border: 1px solid var(--border); border-radius: 999px;
+    color: var(--muted); background: rgba(20, 24, 33, .7); font-size: 12px; white-space: nowrap;
+  }
+  main {
+    display: grid; grid-template-columns: 320px minmax(0, 1fr) 350px;
+    gap: 18px; max-width: 1600px; margin: 0 auto; padding: 14px 24px 40px;
+    align-items: start;
+  }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .col.sticky { position: sticky; top: 14px; }
+  .card {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .015), transparent 40%), var(--panel);
+    border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: .3px; }
+  .card-head.outside { margin: 2px 2px 10px; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .hidden { display: none !important; }
+
+  /* 约束 */
+  .constraint-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .constraint-row { display: grid; grid-template-columns: minmax(0, 1fr) 118px 30px; gap: 7px; align-items: center; }
+  select, input[type="number"], input[type="text"] {
+    width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px;
+    font: inherit; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  select:focus, input:focus { border-color: rgba(216, 180, 90, .65); box-shadow: 0 0 0 3px rgba(216, 180, 90, .12); }
+  input[type="number"] { appearance: textfield; }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .num-wrap { position: relative; }
+  .num-wrap > span {
+    position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: 11px; pointer-events: none;
+  }
+  .num-wrap input { padding-left: 24px; }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 600;
+    cursor: pointer; transition: transform .08s, border-color .15s, background .15s, opacity .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: #394256; background: var(--panel-3); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .btn.primary {
+    width: 100%; padding: 13px; font-size: 15px; color: #1b1607;
+    background: linear-gradient(180deg, #f0cf7a, #c79c3f); border-color: #a97f2c;
+    box-shadow: 0 8px 22px rgba(216, 180, 90, .22), inset 0 1px 0 rgba(255, 255, 255, .45);
+  }
+  .btn.primary:hover { background: linear-gradient(180deg, #f7dc93, #d2a74a); }
+  .btn.primary.stale { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 8px 22px rgba(216, 180, 90, .22); } 50% { box-shadow: 0 8px 30px rgba(216, 180, 90, .55); } }
+  .btn.ghost { background: transparent; color: var(--gold-soft); border-color: rgba(216, 180, 90, .35); }
+  .btn.ghost:hover { background: rgba(216, 180, 90, .08); border-color: rgba(216, 180, 90, .6); }
+  .btn.small { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn.danger { color: #ffd6d6; border-color: rgba(239, 112, 112, .35); background: rgba(239, 112, 112, .08); }
+  .btn.danger:hover { background: rgba(239, 112, 112, .16); border-color: rgba(239, 112, 112, .6); }
+  .btn.disabled, .btn[disabled] { opacity: .4; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer; font-size: 13px;
+  }
+  .icon-btn:hover { color: var(--red); background: rgba(239, 112, 112, .08); }
+  .add-row { width: 100%; border-style: dashed; }
+
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; color: var(--muted); }
+  .field select { width: 190px; }
+  .switch { display: flex; align-items: center; gap: 9px; margin: 9px 0; color: #c7cede; cursor: pointer; user-select: none; }
+  .switch input { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: #2a3040; border: 1px solid var(--border); position: relative; cursor: pointer; transition: background .15s; flex: none; }
+  .switch input::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #9aa3b5; top: 2px; left: 2px; transition: transform .15s, background .15s; }
+  .switch input:checked { background: rgba(216, 180, 90, .28); border-color: rgba(216, 180, 90, .55); }
+  .switch input:checked::after { transform: translateX(16px); background: var(--gold-soft); }
+  .rule-note { color: var(--muted); font-size: 11px; margin: 10px 0 2px; padding-top: 9px; border-top: 1px dashed var(--border-soft); }
+  .conv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 8px; padding-top: 10px; border-top: 1px dashed var(--border-soft); }
+  .conv-head .btn { padding: 4px 9px; }
+  .conversion-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .conversion-row { border: 1px solid var(--border-soft); background: rgba(26, 31, 43, .5); border-radius: 10px; padding: 8px; }
+  .conv-selects { display: grid; grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 26px; gap: 5px; align-items: center; }
+  .conv-selects select { padding: 6px 7px; font-size: 12px; }
+  .conv-arrow { color: var(--muted); text-align: center; font-size: 12px; }
+  .conv-rate { display: flex; align-items: center; gap: 6px; margin-top: 7px; color: var(--muted); font-size: 11px; }
+  .conv-rate input { width: 64px; padding: 4px 7px; text-align: right; font-size: 12px; }
+  .conv-rate b { color: #c7cede; font-weight: 600; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conv-empty { color: var(--muted); font-size: 11px; line-height: 1.6; margin-bottom: 10px; }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .status { color: var(--muted); font-size: 12px; text-align: center; min-height: 18px; }
+  .status.error { color: var(--red); }
+  .status.busy { color: var(--gold-soft); }
+  .engine-status {
+    display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2);
+    color: var(--muted); font-size: 11px; line-height: 1.5;
+  }
+  .engine-status.ready { color: var(--green); border-color: rgba(76, 212, 122, .3); background: rgba(76, 212, 122, .06); }
+  .engine-status.error { color: var(--red); border-color: rgba(239, 112, 112, .35); background: rgba(239, 112, 112, .06); }
+  .engine-status.ready .engine-spinner { display: none; }
+  .engine-spinner {
+    width: 12px; height: 12px; margin-top: 2px; flex: none; border-radius: 50%;
+    border: 2px solid rgba(216, 180, 90, .25); border-top-color: var(--gold);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 结果 */
+  .conv-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .conv-chip {
+    font-size: 11px; padding: 4px 9px; border-radius: 999px; color: #b9c9e8;
+    background: rgba(106, 168, 255, .08); border: 1px solid rgba(106, 168, 255, .25);
+  }
+  .conv-chip b { color: var(--blue); font-weight: 650; }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 13px; padding: 12px 14px;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--panel-3); }
+  .stat-card.primary { border-color: rgba(216, 180, 90, .45); background: linear-gradient(180deg, rgba(216, 180, 90, .13), rgba(216, 180, 90, .03)); }
+  .stat-card.primary::before { background: linear-gradient(180deg, #f0cf7a, #b98f35); }
+  .stat-label { color: var(--muted); font-size: 12px; }
+  .stat-value { font-size: 24px; font-weight: 700; letter-spacing: .3px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat-card.primary .stat-value { color: var(--gold-soft); }
+  .stat-req { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .stat-req.ok { color: var(--green); }
+  .stat-req.bad { color: var(--red); }
+
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-soft); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 9px 11px; text-align: left; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  th { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; background: rgba(26, 31, 43, .7); position: sticky; top: 0; z-index: 1; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: rgba(255, 255, 255, .018); }
+  td.slot { color: var(--muted); white-space: nowrap; }
+  .item-name { font-weight: 600; }
+  .item-id { color: var(--muted); font-size: 11px; margin-left: 7px; }
+  .q2 { color: #26d66b; }
+  .q3 { color: #4a9eff; }
+  .q4 { color: #b56cff; }
+  .q5 { color: #ff9f40; }
+  .q0, .q1 { color: #c7cede; }
+  .qty { color: var(--gold-soft); font-weight: 700; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;
+    padding: 2px 7px; border-radius: 6px; background: var(--panel-3);
+    border: 1px solid var(--border); color: #b9c2d4; font-size: 11px;
+  }
+  .chip b { color: var(--gold-soft); font-weight: 650; }
+  .chip.empty { color: var(--muted); border-style: dashed; }
+  .muted { color: var(--muted); }
+
+  .empty { text-align: center; padding: 54px 20px; }
+  .empty-icon { font-size: 38px; opacity: .5; margin-bottom: 8px; }
+  .empty h3 { margin: 4px 0 6px; font-size: 16px; }
+  .empty p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .error { border-color: rgba(239, 112, 112, .4); background: rgba(239, 112, 112, .07); color: #ffc9c9; }
+  .error h3 { margin: 0 0 4px; font-size: 14px; }
+  .error p { margin: 0; color: #ffa8a8; font-size: 13px; white-space: pre-wrap; }
+
+  /* 屏蔽列表 */
+  .badge {
+    min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px;
+    display: inline-grid; place-items: center; font-size: 11px; font-weight: 700;
+    color: var(--gold-soft); background: rgba(216, 180, 90, .12); border: 1px solid rgba(216, 180, 90, .3);
+  }
+  .block-card { position: sticky; top: 14px; }
+  .block-tools { display: flex; gap: 6px; margin: -2px 0 12px; }
+  .block-tools .btn { flex: 1; justify-content: center; }
+  .item-link { text-decoration: none; border-bottom: 1px dotted rgba(216, 180, 90, .32); transition: color .12s, border-color .12s; }
+  .item-link:hover { color: var(--gold-soft) !important; border-bottom-color: var(--gold-soft); }
+  .section-label { color: var(--muted); font-size: 11px; letter-spacing: .3px; margin: 2px 0 7px; }
+  .kw-add { display: flex; gap: 7px; margin-bottom: 9px; }
+  .kw-add input { flex: 1; min-width: 0; }
+  .keyword-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .kw-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 5px 4px 9px;
+    border-radius: 999px; font-size: 12px; color: #ffd7d7;
+    background: rgba(239, 112, 112, .08); border: 1px solid rgba(239, 112, 112, .32);
+  }
+  .kw-chip .count { color: var(--muted); font-size: 10px; }
+  .kw-chip button {
+    border: 0; background: transparent; color: #ff9d9d; cursor: pointer;
+    padding: 0 3px; font-size: 12px; line-height: 1; border-radius: 4px;
+  }
+  .kw-chip button:hover { color: #fff; background: rgba(239, 112, 112, .25); }
+  .search-box { position: relative; margin-bottom: 12px; }
+  .search-results {
+    position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, .55); max-height: 340px; overflow: auto; padding: 5px;
+  }
+  .search-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 9px; border-radius: 9px;
+  }
+  .search-row:hover { background: rgba(255, 255, 255, .035); }
+  .search-main { min-width: 0; }
+  .search-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search-sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+  .search-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 12px; }
+  .block-list { display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow: auto; padding-right: 2px; }
+  .block-section { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-soft); }
+  .block-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+  .block-section-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; color: #c7cede; }
+  .count-pill {
+    min-width: 18px; height: 18px; padding: 0 6px; border-radius: 999px;
+    display: inline-grid; place-items: center; font-size: 10px; font-weight: 700;
+    color: var(--muted); background: var(--panel-3); border: 1px solid var(--border);
+  }
+  .btn.tiny { padding: 4px 7px; font-size: 11px; border-radius: 7px; }
+  .btn.ignore { color: var(--gold-soft); border-color: rgba(216, 180, 90, .35); background: rgba(216, 180, 90, .08); }
+  .btn.ignore:hover { background: rgba(216, 180, 90, .16); border-color: rgba(216, 180, 90, .6); }
+  .btn.active-block { color: #ffe0e0; background: rgba(239, 112, 112, .22); border-color: rgba(239, 112, 112, .65); }
+  .btn.active-ignore { color: #ffe9b8; background: rgba(216, 180, 90, .2); border-color: rgba(216, 180, 90, .65); }
+  .search-actions { display: flex; flex-direction: column; gap: 4px; flex: none; }
+  .keyword-tag {
+    font-size: 10px; padding: 3px 7px; border-radius: 999px; white-space: nowrap;
+    background: rgba(239, 112, 112, .1); border: 1px solid rgba(239, 112, 112, .3); color: #ffb3b3;
+  }
+  .block-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 10px; border: 1px solid var(--border-soft); border-radius: 10px;
+    background: rgba(26, 31, 43, .55);
+  }
+  .block-item .name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .block-item .sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+  .block-empty { text-align: center; color: var(--muted); font-size: 12px; padding: 22px 8px; line-height: 1.8; }
+  .block-empty span { font-size: 11px; opacity: .75; }
+
+  .site-footer {
+    max-width: 1600px; margin: 0 auto; padding: 6px 24px 30px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px 18px; color: var(--muted); font-size: 12px;
+  }
+  .site-footer b { color: var(--gold-soft); font-weight: 650; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: #212838; border: 1px solid var(--border); color: var(--text);
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; box-shadow: var(--shadow);
+    z-index: 100; animation: toast-in .18s ease-out;
+  }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  @media (max-width: 1280px) {
+    main { grid-template-columns: 300px minmax(0, 1fr); }
+    .block-col { grid-column: 1 / -1; }
+    .block-card { position: static; }
+    .block-list { max-height: none; }
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; padding: 12px 14px 30px; }
+    .col.sticky { position: static; }
+    .topbar { padding: 16px 14px 4px; }
+    .field { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .field select { width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="sigil">⚔</div>
+      <div>
+        <h1>配装求解器</h1>
+        <p>WoW Forever · Linear Programming</p>
+      </div>
+    </div>
+    <div class="pool-pill" id="poolInfo">正在载入装备库…</div>
+  </header>
+
+  <main>
+    <!-- 左：约束 -->
+    <aside class="col sticky">
+      <section class="card">
+        <div class="card-head">
+          <h2>约束条件</h2>
+          <span class="hint">属性 ≥ 最低值</span>
+        </div>
+        <div id="constraintList" class="constraint-list"></div>
+        <button id="addConstraint" class="btn ghost small add-row">＋ 添加约束</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>目标与规则</h2></div>
+        <label class="field"><span>最大化</span><select id="targetStat"></select></label>
+
+        <div class="conv-head">
+          <span class="hint">属性折算（1 点 A ≈ X 点 B）</span>
+          <button id="addConversion" class="btn ghost small">＋ 添加</button>
+        </div>
+        <div id="conversionList" class="conversion-list"></div>
+        <div id="conversionEmpty" class="conv-empty">暂无折算规则。例如：暴击 → 法术强度，1 点 = 10 点</div>
+
+        <label class="switch"><input type="checkbox" id="dualWield"><span>允许双持</span></label>
+        <label class="switch"><input type="checkbox" id="forceShield"><span>强制持盾（禁用双手武器）</span></label>
+        <div class="rule-note">戒指与饰品槽自动保证两件不同</div>
+      </section>
+
+      <button id="solveBtn" class="btn primary">开始求解</button>
+      <div id="status" class="status">就绪</div>
+      <div id="engineStatus" class="engine-status">
+        <span class="engine-spinner"></span>
+        <span id="engineText">浏览器求解器加载中… 首次约 34MB</span>
+      </div>
+    </aside>
+
+    <!-- 中：结果 -->
+    <section class="col">
+      <div id="errorBox" class="card error hidden"></div>
+
+      <div id="summaryWrap" class="hidden">
+        <div class="card-head outside">
+          <h2>求解结果</h2>
+          <span id="resultMeta" class="hint"></span>
+        </div>
+        <div id="convSummary" class="conv-summary hidden"></div>
+        <div id="summary" class="summary-grid"></div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>配装明细</h2>
+            <span id="itemMeta" class="hint"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>槽位</th><th>装备</th><th>属性</th><th></th></tr></thead>
+              <tbody id="itemBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="setsCard" class="card hidden" style="margin-top:16px">
+          <div class="card-head"><h2>激活套装</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>套装</th><th>件数</th><th>属性</th></tr></thead>
+              <tbody id="setBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div id="emptyState" class="card empty">
+        <div class="empty-icon">🛡</div>
+        <h3>设置约束后开始求解</h3>
+        <p>右侧可以搜索装备并加入屏蔽列表，被屏蔽的装备不会出现在结果中。</p>
+      </div>
+    </section>
+
+    <!-- 右：屏蔽列表 -->
+    <aside class="col">
+      <section class="card block-card">
+        <div class="card-head">
+          <h2>屏蔽列表</h2>
+          <span id="blockCount" class="badge">0</span>
+        </div>
+
+        <div class="block-tools">
+          <button id="exportBlocklist" class="btn ghost small">导出屏蔽列表</button>
+          <button id="importBlocklist" class="btn ghost small">导入</button>
+          <input id="importFile" type="file" accept=".json,application/json" hidden>
+        </div>
+
+        <div class="section-label">关键词屏蔽（名称包含即屏蔽）</div>
+        <div class="kw-add">
+          <input id="keywordInput" type="text" autocomplete="off" placeholder="例如：防御之">
+          <button id="addKeyword" class="btn ghost small">添加</button>
+        </div>
+        <div id="keywordList" class="keyword-list"></div>
+
+        <div class="section-label">按装备屏蔽（不使用 / 暂时忽略）</div>
+        <div class="search-box">
+          <input id="searchInput" type="text" autocomplete="off" placeholder="搜索装备名称或 ID">
+          <div id="searchResults" class="search-results hidden"></div>
+        </div>
+
+        <div class="block-section">
+          <div class="block-section-head">
+            <span class="block-section-title">暂时忽略 <span id="ignoredCount" class="count-pill">0</span></span>
+            <button id="clearIgnored" class="btn ghost small">全部取消暂时忽略</button>
+          </div>
+          <div id="ignoredList" class="block-list"></div>
+        </div>
+
+        <div class="block-section">
+          <div class="block-section-head">
+            <span class="block-section-title">不使用 <span id="blockedCount" class="count-pill">0</span></span>
+          </div>
+          <div id="blockedList" class="block-list"></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <span>配装求解器 · by <b>@德德Dellyla</b></span>
+    <span class="muted">非官方工具 · 仅供学习交流</span>
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+const state = {
+  config: null,
+  labels: {},
+  units: {},
+  blocked: new Set(),
+  ignored: new Set(),
+  keywords: new Set(),
+  last: null,
+  stale: false,
+  solving: false,
+  searchTimer: null,
+  searchSeq: 0,
+};
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[ch]));
+}
+
+/* =====================================================================
+   静态版本地后端：CSV 数据、localStorage 屏蔽列表、Pyodide Worker 求解
+   ===================================================================== */
+
+const META_COLS = new Set(["id", "name", "slot_id", "ilvl", "quality", "itemset", "unique"]);
+const STAT_LABELS = {
+  armor: "护甲", sta: "耐力", str: "力量", agi: "敏捷", int: "智力",
+  defense: "防御等级", dodge: "闪避", parry: "招架", block: "格挡",
+  block_value: "格挡值", hit: "命中", crit: "暴击", ap: "攻击强度",
+  spell_power: "法术强度", healing: "治疗强度", spell_crit: "法术暴击",
+  expertise: "精准", mp5: "五回",
+};
+const STAT_UNITS = { hit: "%", crit: "%", spell_crit: "%" };
+const STAT_ORDER = [
+  "spell_power", "healing", "int", "defense", "hit", "sta", "armor",
+  "str", "agi", "ap", "crit", "dodge", "parry", "block", "block_value",
+  "spell_crit", "expertise", "mp5",
+];
+const SLOT_NAMES = {
+  1: "头盔", 2: "项链", 3: "护肩", 5: "胸甲", 6: "腰带", 7: "腿甲",
+  8: "靴子", 9: "护腕", 10: "手套", 11: "戒指", 12: "饰品",
+  13: "单手武器", 14: "盾牌", 15: "远程", 16: "披风",
+  17: "双手武器", 21: "主手武器",
+};
+
+const LS_BLOCKLIST = "wow-gear-blocklist-v1";
+const LS_SETTINGS = "wow-gear-settings-v1";
+
+let ITEMS = [];
+let ITEM_BY_ID = new Map();
+let STAT_KEYS = [];
+
+function parseCsv(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(field); field = "";
+    } else if (ch === "\n") {
+      row.push(field); rows.push(row); row = []; field = "";
+    } else if (ch !== "\r") {
+      field += ch;
+    }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+const itemsReady = (async () => {
+  const response = await fetch("solver_items.csv", { cache: "force-cache" });
+  if (!response.ok) throw new Error(`加载 solver_items.csv 失败: HTTP ${response.status}`);
+  const rows = parseCsv(await response.text());
+  const header = rows.shift().map((h) => h.replace(/^﻿/, ""));
+  STAT_KEYS = header.filter((h) => !META_COLS.has(h));
+  ITEMS = rows
+    .filter((r) => r.length === header.length)
+    .map((r) => {
+      const obj = {};
+      header.forEach((h, i) => { obj[h] = r[i]; });
+      const item = {
+        id: Number(obj.id),
+        name: obj.name || "",
+        slot_id: Number(obj.slot_id),
+        ilvl: Number(obj.ilvl),
+        quality: Number(obj.quality) || 0,
+        itemset: Number(obj.itemset) || 0,
+        unique: Number(obj.unique) || 0,
+        stats: {},
+      };
+      for (const key of STAT_KEYS) {
+        const value = Number(obj[key]);
+        if (value) item.stats[key] = value;
+      }
+      return item;
+    })
+    .filter((it) => Number.isFinite(it.id));
+  ITEM_BY_ID = new Map(ITEMS.map((it) => [it.id, it]));
+})();
+
+function orderedStatKeys() {
+  const present = new Set(STAT_KEYS);
+  const out = STAT_ORDER.filter((k) => present.has(k));
+  for (const k of STAT_KEYS) if (!out.includes(k)) out.push(k);
+  return out;
+}
+
+function wowheadItemUrl(id, name) {
+  const slug = String(name || "").toLowerCase()
+    .replace(/[^0-9a-z一-鿿]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `https://www.wowhead.com/forever/cn/item=${id}` + (slug ? `/${encodeURIComponent(slug)}` : "");
+}
+
+function wowheadSetUrl(id) {
+  return `https://www.wowhead.com/forever/cn/item-set=${id}`;
+}
+
+function defaultBlocklist() {
+  return { blocked: [], ignored: [], keywords: [] };
+}
+
+function normalizeBlocklist(raw) {
+  let blocked = [], ignored = [], keywords = [];
+  if (Array.isArray(raw)) {
+    blocked = raw;
+  } else if (raw && typeof raw === "object") {
+    blocked = raw.blocked ?? raw.items ?? [];
+    ignored = raw.ignored ?? [];
+    keywords = raw.keywords ?? [];
+  }
+  const cleanIds = (arr) => [...new Set((arr || []).map(Number).filter(Number.isFinite))];
+  const blockedIds = cleanIds(blocked);
+  const blockedSet = new Set(blockedIds);
+  const ignoredIds = cleanIds(ignored).filter((id) => !blockedSet.has(id));
+  const cleanKeywords = [];
+  const seen = new Set();
+  for (const kw of keywords || []) {
+    const text = String(kw).trim();
+    if (!text || text.length > 60) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cleanKeywords.push(text);
+  }
+  return { blocked: blockedIds, ignored: ignoredIds, keywords: cleanKeywords };
+}
+
+function loadBlocklist() {
+  try {
+    const raw = localStorage.getItem(LS_BLOCKLIST);
+    if (raw) return normalizeBlocklist(JSON.parse(raw));
+  } catch (_) { /* ignore */ }
+  return defaultBlocklist();
+}
+
+let blocklist = loadBlocklist();
+
+function saveBlocklist() {
+  try { localStorage.setItem(LS_BLOCKLIST, JSON.stringify(blocklist)); } catch (_) { /* ignore */ }
+}
+
+function itemBrief(item, blockedBy = null, matchedKeyword = null) {
+  const rawName = item.name || "";
+  const stats = {};
+  for (const key of STAT_KEYS) if (item.stats && item.stats[key]) stats[key] = item.stats[key];
+  return {
+    id: item.id,
+    name: rawName || `未知装备 #${item.id}`,
+    url: wowheadItemUrl(item.id, rawName),
+    slot_id: item.slot_id,
+    slot_name: SLOT_NAMES[item.slot_id] || "其他",
+    quality: item.quality || 0,
+    itemset: item.itemset || 0,
+    stats,
+    blocked: !!blockedBy,
+    blocked_by: blockedBy,
+    matched_keyword: matchedKeyword,
+  };
+}
+
+function keywordMatches(item, keyword) {
+  return (item.name || "").toLowerCase().includes(keyword.toLowerCase());
+}
+
+function keywordCount(keyword) {
+  let count = 0;
+  for (const item of ITEMS) if (keywordMatches(item, keyword)) count++;
+  return count;
+}
+
+function blocklistPayload() {
+  const makeList = (ids, reason) => ids.map((id) => {
+    const item = ITEM_BY_ID.get(id);
+    if (!item) {
+      return {
+        id, name: `未知装备 #${id}`, url: wowheadItemUrl(id, ""), slot_id: 0,
+        slot_name: "—", quality: 0, itemset: 0, stats: {},
+        blocked: true, blocked_by: reason, matched_keyword: null,
+      };
+    }
+    return itemBrief(item, reason);
+  });
+  const blocked = makeList(blocklist.blocked, "blocked");
+  const ignored = makeList(blocklist.ignored, "ignored");
+  const keywords = blocklist.keywords.map((keyword) => ({ keyword, match_count: keywordCount(keyword) }));
+  const matched = new Set();
+  for (const keyword of blocklist.keywords) {
+    for (const item of ITEMS) if (keywordMatches(item, keyword)) matched.add(item.id);
+  }
+  return {
+    blocked, ignored, keywords,
+    matched_count: matched.size,
+    counts: {
+      blocked: blocked.length,
+      ignored: ignored.length,
+      keywords: keywords.length,
+      keyword_matched: matched.size,
+    },
+  };
+}
+
+function searchItems(query, limit = 30) {
+  const q = (query || "").trim();
+  const qLower = q.toLowerCase();
+  const blockedSet = new Set(blocklist.blocked);
+  const ignoredSet = new Set(blocklist.ignored);
+
+  const reasonFor = (item) => {
+    if (blockedSet.has(item.id)) return ["blocked", null];
+    if (ignoredSet.has(item.id)) return ["ignored", null];
+    for (const keyword of blocklist.keywords) {
+      if (keywordMatches(item, keyword)) return ["keyword", keyword];
+    }
+    return [null, null];
+  };
+
+  let list;
+  if (q) {
+    list = ITEMS.filter((item) =>
+      (item.name || "").toLowerCase().includes(qLower) ||
+      String(item.id).startsWith(q)
+    );
+  } else {
+    list = ITEMS.slice();
+  }
+  list.sort((a, b) => {
+    const aExact = String(a.id) === q ? 1 : 0;
+    const bExact = String(b.id) === q ? 1 : 0;
+    if (aExact !== bExact) return bExact - aExact;
+    if ((b.quality || 0) !== (a.quality || 0)) return (b.quality || 0) - (a.quality || 0);
+    return String(a.name).localeCompare(String(b.name), "zh-CN");
+  });
+  return list.slice(0, limit).map((item) => {
+    const [by, keyword] = reasonFor(item);
+    return itemBrief(item, by, keyword);
+  });
+}
+
+function configPayload() {
+  return {
+    stats: orderedStatKeys().map((key) => ({
+      key,
+      label: STAT_LABELS[key] || key,
+      unit: STAT_UNITS[key] || "",
+    })),
+    slots: { ...SLOT_NAMES },
+    item_count: ITEMS.length,
+    defaults: {
+      constraints: [
+        { stat: "int", min: 50 },
+        { stat: "defense", min: 105 },
+        { stat: "hit", min: 5 },
+      ],
+      target_stat: "spell_power",
+      allow_dual_wield: false,
+      force_shield: false,
+    },
+  };
+}
+
+function blockedIdsFromRules() {
+  const ids = new Set(blocklist.blocked);
+  for (const id of blocklist.ignored) ids.add(id);
+  for (const keyword of blocklist.keywords) {
+    for (const item of ITEMS) if (keywordMatches(item, keyword)) ids.add(item.id);
+  }
+  return ids;
+}
+
+/* ---------------- Pyodide Worker ---------------- */
+
+let solverWorker = null;
+let solverReady = false;
+let solverReadyResolve = null;
+let solverReadyReject = null;
+const solverReadyPromise = new Promise((resolve, reject) => {
+  solverReadyResolve = resolve;
+  solverReadyReject = reject;
+});
+let solveSeq = 0;
+const pendingSolves = new Map();
+
+function setEngineStatus(message, kind = "loading") {
+  const box = $("#engineStatus");
+  const text = $("#engineText");
+  if (!box || !text) return;
+  text.textContent = message;
+  box.classList.toggle("ready", kind === "ready");
+  box.classList.toggle("error", kind === "error");
+}
+
+function startSolverWorker() {
+  if (solverWorker) return;
+  try {
+    solverWorker = new Worker("worker.js", { type: "module" });
+  } catch (err) {
+    setEngineStatus(`无法启动浏览器求解器：${err.message}`, "error");
+    solverReadyReject(err);
+    return;
+  }
+  solverWorker.onmessage = (event) => {
+    const msg = event.data || {};
+    if (msg.type === "status") {
+      setEngineStatus(msg.message || "加载中…", "loading");
+      return;
+    }
+    if (msg.type === "ready") {
+      solverReady = true;
+      setEngineStatus("浏览器本地求解器已就绪 · 数据不上传", "ready");
+      solverReadyResolve();
+      updateSolveButton();
+      return;
+    }
+    if (msg.type === "fatal") {
+      setEngineStatus(`浏览器求解器加载失败：${msg.error || "未知错误"}`, "error");
+      solverReadyReject(new Error(msg.error || "求解器加载失败"));
+      return;
+    }
+    if (msg.id !== undefined) {
+      const pending = pendingSolves.get(msg.id);
+      if (!pending) return;
+      pendingSolves.delete(msg.id);
+      if (msg.ok) pending.resolve(msg.result);
+      else pending.reject(new Error(msg.error || "求解失败"));
+    }
+  };
+  solverWorker.onerror = (event) => {
+    const message = event.message || "Worker 运行失败";
+    setEngineStatus(`浏览器求解器错误：${message}`, "error");
+    if (!solverReady) solverReadyReject(new Error(message));
+  };
+}
+
+function solveInWorker(payload) {
+  return new Promise((resolve, reject) => {
+    if (!solverWorker) {
+      reject(new Error("浏览器求解器尚未启动"));
+      return;
+    }
+    const id = ++solveSeq;
+    pendingSolves.set(id, { resolve, reject });
+    solverWorker.postMessage({ type: "solve", id, payload });
+  });
+}
+
+/* ---------------- 设置持久化 ---------------- */
+
+function loadSettings() {
+  try { return JSON.parse(localStorage.getItem(LS_SETTINGS) || "null"); } catch (_) { return null; }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(LS_SETTINGS, JSON.stringify({
+      constraints: collectConstraints(),
+      target_stat: $("#targetStat").value,
+      allow_dual_wield: $("#dualWield").checked,
+      force_shield: $("#forceShield").checked,
+      conversions: collectConversions(),
+    }));
+  } catch (_) { /* ignore */ }
+}
+
+/* ---------------- 本地 API 路由 ---------------- */
+
+async function api(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const body = options.body ? JSON.parse(options.body) : {};
+  const normalized = path.includes("/api/") ? path.slice(path.indexOf("/api/")) : path;
+  const queryIndex = normalized.indexOf("?");
+  const route = queryIndex >= 0 ? normalized.slice(0, queryIndex) : normalized;
+  const params = new URLSearchParams(queryIndex >= 0 ? normalized.slice(queryIndex + 1) : "");
+
+  await itemsReady;
+
+  if (route === "/api/config") return configPayload();
+  if (route === "/api/blocklist" && method === "GET") return blocklistPayload();
+  if (route === "/api/items") return { items: searchItems(params.get("q") || "") };
+
+  if (route === "/api/solve" && method === "POST") {
+    await solverReadyPromise;
+    const payload = { ...body, excluded_ids: [...blockedIdsFromRules()] };
+    const result = await solveInWorker(payload);
+    for (const item of result.items || []) {
+      const rawName = item.name || "";
+      item.url = wowheadItemUrl(item.id, rawName);
+      if (!item.name) item.name = `未知装备 #${item.id}`;
+    }
+    for (const set of result.sets || []) set.url = wowheadSetUrl(set.set_id);
+    return result;
+  }
+
+  if (route === "/api/blocklist" && method === "POST") {
+    const id = Number(body.item_id);
+    if (!ITEM_BY_ID.has(id)) throw new Error(`装备不存在: ${id}`);
+    if (!blocklist.blocked.includes(id)) blocklist.blocked.push(id);
+    blocklist.ignored = blocklist.ignored.filter((x) => x !== id);
+    saveBlocklist();
+    return { ok: true, ...blocklistPayload() };
+  }
+
+  if (route === "/api/unblock" && method === "POST") {
+    const id = Number(body.item_id);
+    blocklist.blocked = blocklist.blocked.filter((x) => x !== id);
+    saveBlocklist();
+    return { ok: true, ...blocklistPayload() };
+  }
+
+  if (route === "/api/ignore" && method === "POST") {
+    const id = Number(body.item_id);
+    if (!ITEM_BY_ID.has(id)) throw new Error(`装备不存在: ${id}`);
+    if (!blocklist.ignored.includes(id)) blocklist.ignored.push(id);
+    blocklist.blocked = blocklist.blocked.filter((x) => x !== id);
+    saveBlocklist();
+    return { ok: true, ...blocklistPayload() };
+  }
+
+  if (route === "/api/unignore" && method === "POST") {
+    const id = Number(body.item_id);
+    blocklist.ignored = blocklist.ignored.filter((x) => x !== id);
+    saveBlocklist();
+    return { ok: true, ...blocklistPayload() };
+  }
+
+  if (route === "/api/unignore-all" && method === "POST") {
+    const cleared = blocklist.ignored.length;
+    blocklist.ignored = [];
+    saveBlocklist();
+    return { ok: true, cleared, ...blocklistPayload() };
+  }
+
+  if (route === "/api/keywords" && method === "POST") {
+    const keyword = String(body.keyword || "").trim();
+    if (!keyword) throw new Error("关键词不能为空");
+    if (keyword.length > 60) throw new Error("关键词过长（最多 60 字）");
+    if (!blocklist.keywords.some((k) => k.toLowerCase() === keyword.toLowerCase())) {
+      blocklist.keywords.push(keyword);
+      saveBlocklist();
+    }
+    return { ok: true, ...blocklistPayload() };
+  }
+
+  if (route === "/api/keywords/remove" && method === "POST") {
+    const keyword = String(body.keyword || "").trim().toLowerCase();
+    blocklist.keywords = blocklist.keywords.filter((k) => k.toLowerCase() !== keyword);
+    saveBlocklist();
+    return { ok: true, ...blocklistPayload() };
+  }
+
+  throw new Error(`未知接口: ${route}`);
+}
+
+function labelOf(key) { return state.labels[key] || key; }
+function unitOf(key) { return state.units[key] || ""; }
+
+function fmt(key, value) {
+  const n = Number(value) || 0;
+  const rounded = Math.abs(n - Math.round(n)) < 1e-6 ? String(Math.round(n)) : n.toFixed(1);
+  return unitOf(key) === "%" ? `${rounded}%` : rounded;
+}
+
+function statChips(stats) {
+  const order = state.config ? state.config.stats.map((s) => s.key) : Object.keys(stats);
+  const has = order.filter((k) => stats && stats[k]);
+  if (!has.length) return '<span class="chip empty">无属性</span>';
+  return has.map((k) => `<span class="chip"><b>+${fmt(k, stats[k])}</b>${esc(labelOf(k))}</span>`).join("");
+}
+
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.classList.remove("hidden");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => el.classList.add("hidden"), 2200);
+}
+
+function setStatus(text, kind = "") {
+  const el = $("#status");
+  el.textContent = text;
+  el.className = `status ${kind}`.trim();
+}
+
+function setSolving(busy) {
+  const btn = $("#solveBtn");
+  btn.disabled = busy || !solverReady;
+  btn.textContent = busy ? "求解中…" : (state.stale ? "重新求解" : "开始求解");
+}
+
+function updateSolveButton() {
+  const btn = $("#solveBtn");
+  if (state.solving) return;
+  btn.disabled = !solverReady;
+  btn.textContent = state.stale ? "重新求解" : "开始求解";
+  btn.classList.toggle("stale", state.stale);
+}
+
+function markStale(message) {
+  if (!state.last) return;
+  state.stale = true;
+  updateSolveButton();
+  if (message) toast(message);
+}
+
+function showError(message) {
+  const box = $("#errorBox");
+  box.innerHTML = `<h3>求解失败</h3><p>${esc(message)}</p>`;
+  box.classList.remove("hidden");
+  $("#summaryWrap").classList.add("hidden");
+  $("#emptyState").classList.add("hidden");
+}
+
+function hideError() { $("#errorBox").classList.add("hidden"); }
+
+/* ---------------- 约束 ---------------- */
+function optionHtml(selected) {
+  return state.config.stats.map((s) =>
+    `<option value="${esc(s.key)}"${s.key === selected ? " selected" : ""}>${esc(s.label)}${s.unit === "%" ? "（%）" : ""}</option>`
+  ).join("");
+}
+
+function addConstraintRow(stat, min) {
+  const list = $("#constraintList");
+  const used = new Set([...list.querySelectorAll(".c-stat")].map((el) => el.value));
+  const fallback = state.config.stats.find((s) => !used.has(s.key)) || state.config.stats[0];
+  const chosen = state.config.stats.some((s) => s.key === stat) ? stat : fallback.key;
+  const value = Number.isFinite(Number(min)) ? Number(min) : 0;
+
+  const row = document.createElement("div");
+  row.className = "constraint-row";
+  row.innerHTML = `
+    <select class="c-stat">${optionHtml(chosen)}</select>
+    <div class="num-wrap"><span>≥</span><input class="c-min" type="number" min="0" step="1" value="${value}"></div>
+    <button class="icon-btn" title="移除这条约束" aria-label="移除">✕</button>
+  `;
+  row.querySelector(".c-stat").addEventListener("change", () => markStale());
+  row.querySelector(".c-min").addEventListener("input", () => markStale());
+  row.querySelector(".icon-btn").addEventListener("click", () => {
+    row.remove();
+    markStale();
+  });
+  list.appendChild(row);
+}
+
+function collectConstraints() {
+  return [...document.querySelectorAll(".constraint-row")]
+    .map((row) => ({
+      stat: row.querySelector(".c-stat").value,
+      min: parseFloat(row.querySelector(".c-min").value) || 0,
+    }))
+    .filter((c) => c.min > 0);
+}
+
+function statOptions(selected) {
+  return state.config.stats.map((s) =>
+    `<option value="${esc(s.key)}"${s.key === selected ? " selected" : ""}>${esc(s.label)}${s.unit === "%" ? "（%）" : ""}</option>`
+  ).join("");
+}
+
+function addConversionRow(source, target, ratio) {
+  const list = $("#conversionList");
+  const src = state.config.stats.some((s) => s.key === source) ? source : "crit";
+  let dst = state.config.stats.some((s) => s.key === target) ? target : "spell_power";
+  if (dst === src) dst = state.config.stats.find((s) => s.key !== src)?.key || dst;
+  const value = Number.isFinite(Number(ratio)) && Number(ratio) > 0 ? Number(ratio) : 10;
+
+  const row = document.createElement("div");
+  row.className = "conversion-row";
+  row.innerHTML = `
+    <div class="conv-selects">
+      <select class="cv-source">${statOptions(src)}</select>
+      <span class="conv-arrow">→</span>
+      <select class="cv-target">${statOptions(dst)}</select>
+      <button class="icon-btn" title="移除这条折算" aria-label="移除">✕</button>
+    </div>
+    <div class="conv-rate">
+      <span>1 点</span><b class="cv-source-label"></b>
+      <span>≈</span><input class="cv-ratio" type="number" min="0" step="0.1" value="${value}">
+      <span>点</span><b class="cv-target-label"></b>
+    </div>
+  `;
+  list.appendChild(row);
+
+  const sourceSelect = row.querySelector(".cv-source");
+  const targetSelect = row.querySelector(".cv-target");
+  const ratioInput = row.querySelector(".cv-ratio");
+  const refreshLabels = () => {
+    row.querySelector(".cv-source-label").textContent = labelOf(sourceSelect.value);
+    row.querySelector(".cv-target-label").textContent = labelOf(targetSelect.value);
+  };
+  refreshLabels();
+  sourceSelect.addEventListener("change", () => { refreshLabels(); markStale(); });
+  targetSelect.addEventListener("change", () => { refreshLabels(); markStale(); });
+  ratioInput.addEventListener("input", () => markStale());
+  row.querySelector(".icon-btn").addEventListener("click", () => {
+    row.remove();
+    updateConversionEmpty();
+    markStale();
+  });
+  updateConversionEmpty();
+}
+
+function updateConversionEmpty() {
+  const hasRows = document.querySelectorAll(".conversion-row").length > 0;
+  $("#conversionEmpty").classList.toggle("hidden", hasRows);
+}
+
+function collectConversions() {
+  const out = [];
+  for (const row of document.querySelectorAll(".conversion-row")) {
+    const source = row.querySelector(".cv-source").value;
+    const target = row.querySelector(".cv-target").value;
+    const ratio = parseFloat(row.querySelector(".cv-ratio").value) || 0;
+    if (source === target) {
+      throw new Error("折算规则的源属性和目标属性不能相同");
+    }
+    if (ratio > 0) out.push({ source, target, ratio });
+  }
+  return out;
+}
+
+/* ---------------- 求解 ---------------- */
+async function solve() {
+  if (state.solving) return;
+  if (!solverReady) {
+    toast("浏览器求解器还在加载，请稍候");
+    return;
+  }
+  const constraints = collectConstraints();
+  let conversions;
+  try {
+    conversions = collectConversions();
+  } catch (err) {
+    toast(err.message);
+    return;
+  }
+
+  saveSettings();
+  state.solving = true;
+  setSolving(true);
+  setStatus("正在浏览器内求解…", "busy");
+  hideError();
+
+  const payload = {
+    constraints,
+    target_stat: $("#targetStat").value,
+    conversions,
+    allow_dual_wield: $("#dualWield").checked,
+    force_shield: $("#forceShield").checked,
+  };
+
+  try {
+    const result = await api("/api/solve", { method: "POST", body: JSON.stringify(payload) });
+    if (!result.success) {
+      state.last = null;
+      showError(result.message || "无可行解");
+      setStatus("无可行解", "error");
+      return;
+    }
+    state.last = result;
+    state.stale = false;
+    renderResult(result);
+    setStatus("求解完成", "");
+  } catch (err) {
+    state.last = null;
+    showError(err.message);
+    setStatus("求解失败", "error");
+  } finally {
+    state.solving = false;
+    setSolving(false);
+    updateSolveButton();
+  }
+}
+
+function renderResult(result) {
+  $("#emptyState").classList.add("hidden");
+  $("#summaryWrap").classList.remove("hidden");
+
+  const target = result.target_stat;
+  const conversions = result.conversions || [];
+  const raw = result.totals || {};
+  const effective = result.effective_totals || raw;
+
+  const metaParts = [`物品池 ${result.item_pool} 件`, `已排除 ${result.blocked_count} 件`];
+  if (conversions.length) metaParts.push(`折算 ${conversions.length} 条`);
+  if (result.solve_seconds) metaParts.push(`求解 ${(result.solve_seconds * 1000).toFixed(0)} ms`);
+  $("#resultMeta").textContent = metaParts.join(" · ");
+
+  const convSummary = $("#convSummary");
+  if (conversions.length) {
+    convSummary.classList.remove("hidden");
+    convSummary.innerHTML = conversions.map((c) =>
+      `<span class="conv-chip"><b>${esc(labelOf(c.source))} ${fmt(c.source, c.source_total)}</b> × ${c.ratio} = <b>${fmt(c.target, c.contribution)} ${esc(labelOf(c.target))}</b></span>`
+    ).join("");
+  } else {
+    convSummary.classList.add("hidden");
+    convSummary.innerHTML = "";
+  }
+
+  const incoming = (k) => conversions.filter((c) => c.target === k);
+  const outgoing = (k) => conversions.filter((c) => c.source === k);
+
+  const reqKeys = Object.keys(result.requirements || {});
+  const keys = [...new Set([
+    target,
+    ...conversions.flatMap((c) => [c.source, c.target]),
+    ...reqKeys,
+    "spell_power", "healing", "int", "defense", "hit", "sta", "armor", "expertise",
+  ])].filter((k) => raw[k] !== undefined && (raw[k] !== 0 || effective[k] !== 0 || k === target || reqKeys.includes(k)));
+
+  $("#summary").innerHTML = keys.map((k) => {
+    const rawValue = raw[k] || 0;
+    const effValue = effective[k] !== undefined ? effective[k] : rawValue;
+    const isTarget = k === target;
+    const req = result.requirements ? result.requirements[k] : undefined;
+    const inc = incoming(k);
+    const out = outgoing(k);
+    const label = inc.length ? `${labelOf(k)}（等效）` : labelOf(k);
+    let sub = "";
+
+    if (inc.length) {
+      sub += `<div class="stat-sub">基础 ${fmt(k, rawValue)} + 折算 ${fmt(k, effValue - rawValue)}</div>`;
+    }
+    for (const c of out) {
+      sub += `<div class="stat-sub">折算为 ${fmt(c.target, c.contribution)} ${esc(labelOf(c.target))}</div>`;
+    }
+    if (req !== undefined) {
+      const ok = effValue + 1e-9 >= req;
+      sub += `<div class="stat-req ${ok ? "ok" : "bad"}">要求 ≥ ${fmt(k, req)} ${ok ? "✓" : "✗"}</div>`;
+    }
+
+    return `<div class="stat-card ${isTarget ? "primary" : ""}">
+      <div class="stat-label">${esc(label)}</div>
+      <div class="stat-value">${fmt(k, effValue)}</div>${sub}
+    </div>`;
+  }).join("");
+
+  $("#itemMeta").textContent = `${result.items.length} 个槽位`;
+  $("#itemBody").innerHTML = result.items.map((item) => `
+    <tr>
+      <td class="slot">${esc(item.slot_name)}</td>
+      <td>
+        <div><a class="item-name item-link q${item.quality}" href="${esc(item.url || '')}" target="_blank" rel="noopener noreferrer" title="在 Wowhead 查看">${esc(item.name)}</a><span class="item-id">#${item.id}</span></div>
+      </td>
+      <td><div class="chips">${statChips(item.stats)}</div></td>
+      <td>
+        <div class="search-actions">
+          <button class="btn danger small" data-result-id="${item.id}" data-result-name="${esc(item.name)}" data-result-action="blocked">不使用</button>
+          <button class="btn ignore small" data-result-id="${item.id}" data-result-name="${esc(item.name)}" data-result-action="ignored">暂时忽略</button>
+        </div>
+      </td>
+    </tr>
+  `).join("");
+
+  $("#itemBody").querySelectorAll("[data-result-action]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const itemId = Number(btn.dataset.resultId);
+      const name = btn.dataset.resultName;
+      const action = btn.dataset.resultAction;
+      const active = action === "blocked" ? state.blocked.has(itemId) : state.ignored.has(itemId);
+      setBlockState(itemId, name, action, active);
+    });
+  });
+
+  const setsCard = $("#setsCard");
+  if (result.sets.length) {
+    setsCard.classList.remove("hidden");
+    $("#setBody").innerHTML = result.sets.map((s) => `
+      <tr>
+        <td><a class="item-name item-link" href="${esc(s.url || '')}" target="_blank" rel="noopener noreferrer" title="在 Wowhead 查看套装">${esc(s.set_name || ('套装 #' + s.set_id))}</a><span class="item-id">#${s.set_id}</span></td>
+        <td class="qty">${s.pieces} 件</td>
+        <td><div class="chips">${statChips(s.stats)}</div></td>
+      </tr>
+    `).join("");
+  } else {
+    setsCard.classList.add("hidden");
+    $("#setBody").innerHTML = "";
+  }
+
+  refreshBlockButtons();
+}
+
+/* ---------------- 屏蔽列表 ---------------- */
+function renderKeywordList(keywords) {
+  const el = $("#keywordList");
+  if (!keywords.length) {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = keywords.map((k) => `
+    <span class="kw-chip">
+      ${esc(k.keyword)}
+      <span class="count">匹配 ${k.match_count} 件</span>
+      <button data-remove-keyword="${esc(k.keyword)}" title="取消该关键词屏蔽">✕</button>
+    </span>
+  `).join("");
+  el.querySelectorAll("[data-remove-keyword]").forEach((btn) => {
+    btn.addEventListener("click", () => removeKeyword(btn.dataset.removeKeyword));
+  });
+}
+
+function renderItemList(el, items, emptyText, action, buttonText) {
+  if (!items.length) {
+    el.innerHTML = `<div class="block-empty">${emptyText}</div>`;
+    return;
+  }
+  el.innerHTML = items.map((item) => `
+    <div class="block-item">
+      <div style="min-width:0">
+        <div class="name"><a class="item-link q${item.quality}" href="${esc(item.url || '')}" target="_blank" rel="noopener noreferrer">${esc(item.name)}</a></div>
+        <div class="sub">${esc(item.slot_name)} · #${item.id}</div>
+      </div>
+      <button class="btn ghost small" data-${action}-id="${item.id}" data-${action}-name="${esc(item.name)}">${buttonText}</button>
+    </div>
+  `).join("");
+  el.querySelectorAll(`[data-${action}-id]`).forEach((btn) => {
+    const id = Number(btn.dataset[`${action}Id`]);
+    const name = btn.dataset[`${action}Name`];
+    btn.addEventListener("click", () => {
+      if (action === "unblock") unblockItem(id, name);
+      else unignoreItem(id, name);
+    });
+  });
+}
+
+function renderBlocklist(payload) {
+  const blocked = payload.blocked || [];
+  const ignored = payload.ignored || [];
+  const keywords = payload.keywords || [];
+  state.blocked = new Set(blocked.map((i) => i.id));
+  state.ignored = new Set(ignored.map((i) => i.id));
+  state.keywords = new Set(keywords.map((k) => k.keyword));
+
+  $("#blockCount").textContent = blocked.length + ignored.length + keywords.length;
+  $("#blockedCount").textContent = blocked.length;
+  $("#ignoredCount").textContent = ignored.length;
+  $("#clearIgnored").disabled = ignored.length === 0;
+
+  renderKeywordList(keywords);
+  renderItemList($("#blockedList"), blocked, "暂无「不使用」装备", "unblock", "取消");
+  renderItemList($("#ignoredList"), ignored, "暂无「暂时忽略」装备", "unignore", "取消暂时忽略");
+  refreshBlockButtons();
+}
+
+function applyBlockPayload(payload, message) {
+  renderBlocklist(payload);
+  if (state.last) {
+    state.stale = true;
+    updateSolveButton();
+  }
+  if (message) toast(message);
+  refreshSearchResults();
+}
+
+async function setBlockState(itemId, name, category, active) {
+  let endpoint, message;
+  if (category === "blocked") {
+    endpoint = active ? "/api/unblock" : "/api/blocklist";
+    message = active ? `已取消不使用：${name}` : `已设为不使用：${name}`;
+  } else {
+    endpoint = active ? "/api/unignore" : "/api/ignore";
+    message = active ? `已取消暂时忽略：${name}` : `已设为暂时忽略：${name}`;
+  }
+  try {
+    const res = await api(endpoint, { method: "POST", body: JSON.stringify({ item_id: itemId }) });
+    applyBlockPayload(res, message);
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+function blockItem(itemId, name) {
+  return setBlockState(itemId, name, "blocked", state.blocked.has(itemId));
+}
+
+function ignoreItem(itemId, name) {
+  return setBlockState(itemId, name, "ignored", state.ignored.has(itemId));
+}
+
+function unblockItem(itemId, name) {
+  return setBlockState(itemId, name, "blocked", true);
+}
+
+function unignoreItem(itemId, name) {
+  return setBlockState(itemId, name, "ignored", true);
+}
+
+async function clearIgnored() {
+  try {
+    const res = await api("/api/unignore-all", { method: "POST", body: "{}" });
+    const cleared = res.cleared || 0;
+    applyBlockPayload(res, `已取消全部暂时忽略（${cleared} 件）`);
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+async function addKeyword() {
+  const input = $("#keywordInput");
+  const keyword = input.value.trim();
+  if (!keyword) { input.focus(); return; }
+  try {
+    const res = await api("/api/keywords", { method: "POST", body: JSON.stringify({ keyword }) });
+    input.value = "";
+    applyBlockPayload(res, `已添加关键词屏蔽：${keyword}`);
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+async function removeKeyword(keyword) {
+  try {
+    const res = await api("/api/keywords/remove", { method: "POST", body: JSON.stringify({ keyword }) });
+    applyBlockPayload(res, `已取消关键词屏蔽：${keyword}`);
+  } catch (err) {
+    toast(err.message);
+  }
+}
+
+function exportBlocklist() {
+  const data = {
+    blocked: blocklist.blocked,
+    ignored: blocklist.ignored,
+    keywords: blocklist.keywords,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "wow-gear-blocklist.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("已导出屏蔽列表");
+}
+
+async function importBlocklistFile(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    blocklist = normalizeBlocklist(data);
+    saveBlocklist();
+    applyBlockPayload(blocklistPayload(), "屏蔽列表已导入");
+  } catch (err) {
+    toast(`导入失败：${err.message}`);
+  }
+}
+
+function refreshBlockButtons() {
+  document.querySelectorAll("[data-result-action]").forEach((btn) => {
+    const id = Number(btn.dataset.resultId);
+    const action = btn.dataset.resultAction;
+    const active = action === "blocked" ? state.blocked.has(id) : state.ignored.has(id);
+    btn.classList.toggle(action === "blocked" ? "active-block" : "active-ignore", active);
+    btn.textContent = active
+      ? (action === "blocked" ? "已不使用" : "已暂时忽略")
+      : (action === "blocked" ? "不使用" : "暂时忽略");
+  });
+}
+
+/* ---------------- 搜索 ---------------- */
+function hideSearch() { $("#searchResults").classList.add("hidden"); }
+
+function renderSearch(items) {
+  const el = $("#searchResults");
+  if (!items.length) {
+    el.innerHTML = '<div class="search-empty">没有找到装备</div>';
+    el.classList.remove("hidden");
+    return;
+  }
+  el.innerHTML = items.map((item) => {
+    const isBlocked = item.blocked_by === "blocked";
+    const isIgnored = item.blocked_by === "ignored";
+    const byKeyword = item.blocked_by === "keyword";
+    const statusText = isBlocked ? " · 不使用" : isIgnored ? " · 暂时忽略" : byKeyword ? " · 关键词屏蔽" : "";
+    const actions = byKeyword
+      ? `<span class="keyword-tag" title="被关键词「${esc(item.matched_keyword || "")}」屏蔽">关键词</span>`
+      : `<button class="btn tiny ${isBlocked ? "active-block" : ""}" data-search-id="${item.id}" data-search-name="${esc(item.name)}" data-search-action="blocked">不使用</button>
+         <button class="btn tiny ${isIgnored ? "active-ignore" : ""}" data-search-id="${item.id}" data-search-name="${esc(item.name)}" data-search-action="ignored">暂时忽略</button>`;
+    return `<div class="search-row">
+      <div class="search-main">
+        <div class="search-name"><a class="item-link q${item.quality}" href="${esc(item.url || '')}" target="_blank" rel="noopener noreferrer">${esc(item.name)}</a></div>
+        <div class="search-sub">${esc(item.slot_name)} · #${item.id}${statusText}</div>
+        <div class="chips" style="margin-top:4px">${statChips(item.stats)}</div>
+      </div>
+      <div class="search-actions">${actions}</div>
+    </div>`;
+  }).join("");
+  el.classList.remove("hidden");
+  el.querySelectorAll("[data-search-action]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const itemId = Number(btn.dataset.searchId);
+      const name = btn.dataset.searchName;
+      const action = btn.dataset.searchAction;
+      const active = action === "blocked" ? state.blocked.has(itemId) : state.ignored.has(itemId);
+      setBlockState(itemId, name, action, active);
+    });
+  });
+}
+
+async function doSearch(query) {
+  const seq = ++state.searchSeq;
+  if (!query.trim()) { hideSearch(); return; }
+  try {
+    const res = await api(`/api/items?q=${encodeURIComponent(query)}`);
+    if (seq !== state.searchSeq) return;
+    renderSearch(res.items || []);
+  } catch (err) {
+    if (seq === state.searchSeq) {
+      $("#searchResults").innerHTML = `<div class="search-empty">${esc(err.message)}</div>`;
+      $("#searchResults").classList.remove("hidden");
+    }
+  }
+}
+
+function refreshSearchResults() {
+  const query = $("#searchInput").value;
+  if (query.trim()) doSearch(query);
+}
+
+/* ---------------- 初始化 ---------------- */
+async function init() {
+  try {
+    const [config, block] = await Promise.all([api("/api/config"), api("/api/blocklist")]);
+    state.config = config;
+    state.labels = Object.fromEntries(config.stats.map((s) => [s.key, s.label]));
+    state.units = Object.fromEntries(config.stats.map((s) => [s.key, s.unit]));
+    $("#poolInfo").textContent = `装备库 ${config.item_count} 件`;
+
+    const saved = loadSettings();
+    const targetStat = saved && saved.target_stat ? saved.target_stat : config.defaults.target_stat;
+    const constraintDefaults = saved && Array.isArray(saved.constraints)
+      ? saved.constraints
+      : config.defaults.constraints;
+
+    $("#targetStat").innerHTML = config.stats.map((s) =>
+      `<option value="${esc(s.key)}"${s.key === targetStat ? " selected" : ""}>${esc(s.label)}${s.unit === "%" ? "（%）" : ""}</option>`
+    ).join("");
+    constraintDefaults.forEach((c) => addConstraintRow(c.stat, c.min));
+    $("#dualWield").checked = saved ? !!saved.allow_dual_wield : !!config.defaults.allow_dual_wield;
+    $("#forceShield").checked = saved ? !!saved.force_shield : !!config.defaults.force_shield;
+    if (saved && Array.isArray(saved.conversions)) {
+      saved.conversions.forEach((c) => addConversionRow(c.source, c.target, c.ratio));
+    }
+    updateConversionEmpty();
+
+    renderBlocklist(block);
+    bindEvents();
+    setStatus("就绪");
+  } catch (err) {
+    setStatus(`初始化失败：${err.message}`, "error");
+  }
+}
+
+function bindEvents() {
+  $("#solveBtn").addEventListener("click", solve);
+  $("#addConstraint").addEventListener("click", () => addConstraintRow("", 0));
+  $("#targetStat").addEventListener("change", () => markStale());
+  $("#addConversion").addEventListener("click", () => {
+    const target = $("#targetStat").value;
+    const source = target === "crit" ? "spell_power" : "crit";
+    addConversionRow(source, target, 10);
+  });
+  $("#dualWield").addEventListener("change", () => markStale());
+  $("#forceShield").addEventListener("change", () => markStale());
+
+  $("#addKeyword").addEventListener("click", addKeyword);
+  $("#keywordInput").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addKeyword();
+    }
+  });
+  $("#clearIgnored").addEventListener("click", clearIgnored);
+
+  $("#exportBlocklist").addEventListener("click", exportBlocklist);
+  $("#importBlocklist").addEventListener("click", () => $("#importFile").click());
+  $("#importFile").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (file) await importBlocklistFile(file);
+  });
+
+  const input = $("#searchInput");
+  input.addEventListener("input", () => {
+    clearTimeout(state.searchTimer);
+    state.searchTimer = setTimeout(() => doSearch(input.value), 220);
+  });
+  input.addEventListener("focus", () => { if (input.value.trim()) doSearch(input.value); });
+  document.addEventListener("click", (event) => {
+    if (!$(".search-box").contains(event.target)) hideSearch();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideSearch();
+  });
+  window.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      solve();
+    }
+  });
+}
+
+startSolverWorker();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {
+    /* 离线缓存失败不影响求解 */
+  });
+}
+
+init();
+</script>
+</body>
+</html>
