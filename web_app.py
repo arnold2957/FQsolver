@@ -25,6 +25,7 @@ ITEMS_PATH = BASE_DIR / "solver_items.csv"
 SETS_PATH = BASE_DIR / "solver_sets.csv"
 INDEX_PATH = BASE_DIR / "index.html"
 BLOCKLIST_PATH = BASE_DIR / "blocklist.json"
+DEFAULT_BLOCKLIST_PATH = BASE_DIR / "default_blocklist.json"
 
 # 前端展示用：属性名、单位、槽位名
 STAT_LABELS = {
@@ -106,10 +107,11 @@ def load_blocklist() -> dict:
     兼容旧版纯 id 列表 / {"items": [...]} 格式，旧数据统一归入“不使用”。
     """
     empty = {"blocked": [], "ignored": [], "keywords": []}
-    if not BLOCKLIST_PATH.exists():
+    path = BLOCKLIST_PATH if BLOCKLIST_PATH.exists() else DEFAULT_BLOCKLIST_PATH
+    if not path.exists():
         return empty
     try:
-        data = json.loads(BLOCKLIST_PATH.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (ValueError, TypeError):
         return empty
     if isinstance(data, list):
